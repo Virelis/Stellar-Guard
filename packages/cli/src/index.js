@@ -14,18 +14,32 @@ USAGE:
   stellar-guard <command> [options]
 
 COMMANDS:
-  status                   Check Soroban governance contract state & network health
-  propose <target> <asset> Propose an emergency asset quarantine
-  vote <proposalId>        Cast an approval or rejection signature for a proposal
-  inspect <targetAddress>  Inspect account risk score and trustline status
+  status                   Read live governance state from the deployed contract
+  propose <target> <asset> Build the signed-invoke command for a freeze proposal
+  vote <target> <asset>    Build the signed-invoke command for a vote (--reject to vote against)
+  inspect <targetAddress>  Inspect account risk score and trustline status (sample data)
   version                  Display version information
   help                     Display this help menu
 
 OPTIONS:
-  --network <name>         Target network: testnet | standalone | futurenet
-  --rpc <url>              Custom Soroban RPC URL
+  --network <name>         Target network: testnet | futurenet | mainnet | local (default: testnet)
+  --contract <id>          Contract ID (default: FREEZE_CONTRACT_ID, or the testnet deployment)
+  --rpc <url>              Custom Soroban RPC URL (default: SOROBAN_RPC_URL or networks.json)
+  --issuer <G...>          Asset issuer (propose / vote)
+  --evidence <hash>        Evidence hash or IPFS URI (propose)
+  --source <identity>      Stellar CLI identity that signs (propose / vote)
+  --mock                   Print sample data instead of reading the network (status)
   --json                   Output results in structured JSON format
 `);
+}
+
+function runSafely(fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+  }
 }
 
 function run() {
@@ -42,17 +56,20 @@ function run() {
   switch (command) {
     case "status": {
       const { handleStatus } = require("./commands/status");
-      handleStatus(args.slice(1));
+      handleStatus(args.slice(1)).catch((err) => {
+        console.error(err.message);
+        process.exitCode = 1;
+      });
       break;
     }
     case "propose": {
       const { handlePropose } = require("./commands/propose");
-      handlePropose(args.slice(1));
+      runSafely(() => handlePropose(args.slice(1)));
       break;
     }
     case "vote": {
       const { handleVote } = require("./commands/vote");
-      handleVote(args.slice(1));
+      runSafely(() => handleVote(args.slice(1)));
       break;
     }
     case "inspect": {
@@ -61,7 +78,9 @@ function run() {
       break;
     }
     default: {
-      console.error(`Unknown command: '${command}'. Run 'stellar-guard help' for available commands.`);
+      console.error(
+        `Unknown command: '${command}'. Run 'stellar-guard help' for available commands.`
+      );
       process.exit(1);
     }
   }
@@ -72,4 +91,3 @@ if (require.main === module) {
 }
 
 module.exports = { run, printHelp };
-

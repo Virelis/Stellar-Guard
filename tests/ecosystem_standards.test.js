@@ -37,15 +37,19 @@ describe("Batch 13 Ecosystem Standards & CLI Verification", () => {
   test("CLI subcommands status and inspect execute cleanly", () => {
     const cliBin = path.join(rootDir, "packages", "cli", "bin", "stellar-guard");
 
-    const statusOut = execSync(`node "${cliBin}" status --json`, { encoding: "utf-8" });
+    const statusOut = execSync(`node "${cliBin}" status --mock --json`, { encoding: "utf-8" });
     const statusData = JSON.parse(statusOut);
+    expect(statusData.source).toBe("mock");
     expect(statusData.contractAddress).toBeDefined();
     expect(statusData.quorumThreshold).toBe(2);
     expect(statusData.admins.length).toBeGreaterThanOrEqual(3);
 
-    const inspectOut = execSync(`node "${cliBin}" inspect GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAA --json`, {
-      encoding: "utf-8",
-    });
+    const inspectOut = execSync(
+      `node "${cliBin}" inspect GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVAAA --json`,
+      {
+        encoding: "utf-8",
+      }
+    );
     const inspectData = JSON.parse(inspectOut);
     expect(inspectData.type).toBe("ACCOUNT_AUDIT");
     expect(inspectData.riskScore).toBeDefined();
@@ -74,4 +78,3 @@ describe("Batch 13 Ecosystem Standards & CLI Verification", () => {
     }
   });
 });
-

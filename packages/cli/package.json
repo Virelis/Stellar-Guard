@@ -12,11 +12,11 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@stellar-guard/types": "^1.0.0"
+    "@stellar-guard/types": "^1.0.0",
+    "@stellar/stellar-sdk": "11.3.0"
   },
   "devDependencies": {
     "typescript": "^5.4.5"
   },
   "license": "MIT"
 }
-
