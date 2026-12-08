@@ -10,8 +10,9 @@
 [![Soroban](https://img.shields.io/badge/Soroban-Rust-orange?style=for-the-badge&logo=rust&logoColor=white)](https://soroban.stellar.org)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-stellar--guard--frontend.vercel.app-6366f1?style=for-the-badge&logo=vercel&logoColor=white)](https://stellar-guard-frontend.vercel.app)
 [![CAP-0077](https://img.shields.io/badge/CAP--0077-Compliant-22d3ee?style=for-the-badge)](docs/CAP_0077_QUARANTINE_SPEC.md)
-[![Build](https://img.shields.io/badge/Build-Passing-22c55e?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/Virelis/Stellar-Guard/actions)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](<>)
+[![Contract CI](https://img.shields.io/github/actions/workflow/status/Virelis/Stellar-Guard/contract-ci.yml?branch=main&label=Contract%20CI&style=for-the-badge&logo=rust)](https://github.com/Virelis/Stellar-Guard/actions/workflows/contract-ci.yml)
+[![Frontend CI](https://img.shields.io/github/actions/workflow/status/Virelis/Stellar-Guard/frontend-deploy.yml?branch=main&label=Frontend%20CI&style=for-the-badge&logo=next.js)](https://github.com/Virelis/Stellar-Guard/actions/workflows/frontend-deploy.yml)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docker-compose.yml)
 
 **On-chain, multi-signature asset freeze governance — built for institutional compliance on the Stellar network.**
 
@@ -132,14 +133,15 @@ docker compose up -d
 
 # Dashboard: http://localhost:3000
 # Backend API: http://localhost:4000
-# Prometheus metrics: http://localhost:9090
+# Local Stellar quickstart (Horizon + Soroban RPC): http://localhost:8000
+# Prometheus metrics: http://localhost:4000/metrics
 ```
 
 ### Option B — Manual Setup
 
 #### Prerequisites
 
-- Node.js ≥ 18
+- Node.js ≥ 22
 - Rust + `cargo` (for contract builds)
 - Stellar CLI (`stellar`) ≥ 21
 - [Freighter Wallet](https://freighter.app) browser extension
@@ -190,43 +192,28 @@ npm run dev
 
 ## 🖥️ CLI Tool
 
-Install the Stellar-Guard CLI globally for scripted governance operations:
+The CLI lives in [`packages/cli`](packages/cli) and runs from the monorepo (it is not published to npm yet). It never holds secret keys: read commands query the contract directly, and write commands print the exact `stellar contract invoke` call for you to sign with your own Stellar CLI identity.
 
 ```bash
-npm install -g @stellar-guard/cli
-```
+npm install
+alias stellar-guard="node packages/cli/bin/stellar-guard"
 
-### Usage
+# Read live governance state from the testnet contract (quorum, admins, paused, counts)
+stellar-guard status
+stellar-guard status --json
 
-```bash
-# Authenticate via SEP-0010 WebAuth
-stellar-guard auth login --network testnet
-
-# Submit a new freeze proposal
-stellar-guard propose freeze \
-  --asset USDC-GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 \
-  --account GDKIJJIKXLOM2NRMPNQZUUYK24ZPVFC6426GZAEP3KUK6BUCKFOO7ZSN \
+# Build the invoke command for a freeze proposal
+stellar-guard propose GDKIJJIKXLOM2NRMPNQZUUYK24ZPVFC6426GZAEP3KUK6BUCKFOO7ZSN USDC \
+  --issuer GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 \
   --evidence ipfs://QmXf3bKvRzQp9x2n1oEvYG7VkPBspDdCLEnFDMkqE8y9Wz \
-  --reason "AML-2024-0091: Suspicious layering pattern detected"
+  --source my-admin
 
-# List active proposals
-stellar-guard proposals list --status active
-
-# Cast a governance vote
-stellar-guard vote cast --proposal-id 42 --choice approve
-
-# Check quorum status
-stellar-guard proposals quorum --id 42
-
-# Execute a passed proposal (after timelock)
-stellar-guard execute --proposal-id 42
-
-# Export audit trail as PDF
-stellar-guard audit export --format pdf --output report.pdf
-
-# Stream live governance events
-stellar-guard monitor --live
+# Build the invoke command for a vote (add --reject to vote against)
+stellar-guard vote GDKIJJIKXLOM2NRMPNQZUUYK24ZPVFC6426GZAEP3KUK6BUCKFOO7ZSN USDC \
+  --issuer GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --source my-admin
 ```
+
+Use `--network`, `--contract` and `--rpc` (or `STELLAR_NETWORK`, `FREEZE_CONTRACT_ID`, `SOROBAN_RPC_URL`) to target another deployment. See [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md).
 
 ---
 
@@ -345,9 +332,10 @@ cd contracts/freeze-governance && cargo build --target wasm32-unknown-unknown --
 
 ## 🌊 Stellar Drips Wave & Community Contributions
 
-Stellar-Guard participates actively in the **Stellar Drips Wave** ecosystem initiative to reward open-source builders. 
+Stellar-Guard participates actively in the **Stellar Drips Wave** ecosystem initiative to reward open-source builders.
 
 We welcome community contributors across all project domains:
+
 - **Soroban Smart Contracts**: Quorum formulas, timelock boundaries, and invariant property fuzzing.
 - **Frontend & Web3 UI**: Freighter wallet interactions, proposal countdown timers, and accessibility.
 - **Backend & Indexer**: Horizon event listeners, structured JSON logging, and webhook dispatching.
@@ -357,12 +345,11 @@ To get started, explore active contributor tasks tagged with [`drips-wave`](http
 
 ### Branch Strategy
 
-| Branch    | Purpose                         |
-| --------- | ------------------------------- |
-| `main`    | Production-ready code           |
-| `develop` | Integration branch for features |
-| `feat/*`  | Feature branches                |
-| `fix/*`   | Bug fix branches                |
+| Branch   | Purpose               |
+| -------- | --------------------- |
+| `main`   | Production-ready code |
+| `feat/*` | Feature branches      |
+| `fix/*`  | Bug fix branches      |
 
 ---
 
